@@ -1,0 +1,35 @@
+hotkey-overlay {
+    skip-at-startup
+}
+
+environment {
+    DMS_RUN_GREETER "1"
+}
+
+spawn-at-startup "sh" "-c" "qs -p /usr/share/quickshell/dms; niri msg action quit --skip-confirmation"
+
+debug {
+  keep-max-bpc-unchanged
+}
+
+gestures {
+   hot-corners {
+     off
+   }
+}
+
+cursor {
+    xcursor-theme "breeze_cursors"
+    xcursor-size 24
+}
+
+output "DP-1" {
+    mode "2560x1440@170.001"
+    scale 1.25
+    position x=0 y=0
+    variable-refresh-rate
+}
+
+layout {
+  background-color "#000000"
+}
