@@ -172,33 +172,46 @@ sudo ln -sf ~/.local/state/DankMaterialShell/session.json /var/cache/dms-greeter
 sudo ln -sf ~/.cache/DankMaterialShell/dms-colors.json /var/cache/dms-greeter/colors.json
 ```
 
-## 🚨 Common Issue: Login flashes TTY before entering desktop
+## 🚨 Common Issue: TTY flash on boot/logout/restart
 
 ### Symptom
 
-After entering password, the screen briefly shows a Linux TTY (command line) for a split-second or longer before the desktop appears.
+When the system boots, restarts, or you log out, the screen shows a Linux TTY (command line) for a moment before the DMS greeter or desktop appears.
 
 ### Root Cause
 
-The greeter compositor (niri running the DMS QML) exits before the user session compositor starts, creating a brief gap with no Wayland compositor running. The display falls back to the Linux VT, causing the flash.
+This happens because `exec niri -c /etc/greetd/dms-niri.kdl` in `greet-niri.sh` runs from a Linux TTY (VT). Before niri can take over the display and render the greeter, the underlying VT is briefly visible. This is inherent to how greetd works:
 
 ```
-DMS 认证成功 → qs 退出 → greeter 的 niri 退出
-                       ↑
-                 此时无 Wayland 合成器 → 闪 TTY ←
-                       ↓
-                  greetd 启动 niri-session → 桌面
+greetd.service starts (on VT 1)
+     ↓
+run /etc/greetd/greet-niri.sh
+     ↓
+◀──── VT 1 闪一下 ────→ 此时 niri 还没拉起 Wayland 输出
+     ↓
+niri starts with dms-niri.kdl
+     ↓
+qs (DMS greeter) loads
+     ↓
+Greeter UI is visible
 ```
 
-On fast hardware (SSD, good GPU), this gap is milliseconds and invisible. On slower hardware, the TTY is visible for a noticeable time.
+On fast hardware (SSD, fast GPU, NVMe) this flash is milliseconds and invisible. On slower hardware (spinning disk, slower GPU), it's visible.
 
-### Fix
+### Is it a problem?
 
-The solution is **not** in the greeter config—it's a session manager issue. On new system, ensure `niri-session` is used (not raw `niri`) for the user's desktop session. The greeter config in `/etc/greetd/dms-niri.kdl` is correct and doesn't need changes.
+No. This is **normal greetd behavior** and does not affect functionality. It happens the same way on all greetd-based systems regardless of greeter software.
 
-If the flash persists on slower hardware, consider:
-1. Using `niri-session` (which handles transitions better) for the desktop session
-2. On the new system, run `sudo dms greeter sync` after install to ensure proper configuration
+### Can it be fixed?
+
+Not meaningfully without replacing greetd itself with a display manager like SDDM/GDM that starts before VT is visible. If this is a concern, consider:
+
+```bash
+sudo systemctl enable sddm
+sudo systemctl disable greetd
+```
+
+Otherwise, the greeter configuration is correct and this TTY flash is expected.
 
 1. Check greetd logs: `journalctl -u greetd`
 2. Verify `DMS_RUN_GREETER=1` is set in dms-niri.kdl
