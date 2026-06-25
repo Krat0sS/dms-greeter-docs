@@ -4,6 +4,37 @@
 
 The DMS Greeter is a Qt6/QML-based login screen for [greetd](https://github.com/kennylevinsen/greetd), built with [Quickshell](https://quickshell.dev/). It follows the visual style of the DMS desktop shell and provides a modern, feature-rich login experience.
 
+### How It Works (Conceptual)
+
+When the system boots, `greetd.service` starts and immediately launches the "greeter session" defined in its config. This session is a minimal Wayland compositor (niri) running a single full-screen Quickshell application that acts as the login interface. When authentication succeeds, greetd starts the user's actual desktop session and the greeter compositor exits.
+
+In a diagram:
+
+```
+System Boot
+  ↓
+greetd.service starts
+  ↓
+Spawrns /etc/greetd/greet-niri.sh as user "admin"
+  ↓
+Script sets Wayland environment variables, starts niri with /etc/greetd/dms-niri.kdl
+  ↓
+niri runs as a minimal compositor (no keybinds, no window management, solid black background)
+  ↓
+niri spawns Quickshell (qs) with DMS greeter QML entry point
+  ↓       and sets DMS_RUN_GREETER=1
+  ↓
+Quickshell renders a full-screen login UI:
+  - Clock, date, wallpaper
+  - Username/password input
+  - PAM authentication via greetd D-Bus API
+  - Power menu (shutdown, reboot, etc.)
+  ↓
+User authenticates → greetd starts user's actual session (e.g. dms desktop shell)
+  ↓
+Quickshell exits → niri quits → greetd transitions to user session
+```
+
 ```
 ┌────────────────────────────────────────────────────┐
 │                   greetd daemon                     │
@@ -280,3 +311,36 @@ For manual method, see [`Modules/Greetd/README.md`](./quickshell/README.md).
 | `/var/cache/dms-greeter/settings.json` | Synced DMS settings |
 | `/var/cache/dms-greeter/.local/state/memory.json` | Last user/session memory |
 | `/var/cache/dms-greeter/greeter_wallpaper_override.jpg` | Greeter-specific wallpaper override |
+
+## 9. Quick Reference for AI Agents
+
+If you are an AI agent tasked with understanding or recreating the DMS greeter on a new system, read this section first.
+
+### What files do I need to create?
+
+| # | File | Must create? | Content source |
+|---|------|-------------|----------------|
+| 1 | `/etc/greetd/config.toml` | ✅ Always | Template in SETUP.md |
+| 2 | `/etc/greetd/greet-niri.sh` | ✅ Always | Template in SETUP.md |
+| 3 | `/etc/greetd/dms-niri.kdl` | ✅ Always | Template in SETUP.md, **but monitor output config must match target hardware** |
+| 4 | `/etc/pam.d/greetd` | ⬜ Auto by dms CLI | Run `dms greeter enable` |
+
+### What packages do I need?
+
+- `greetd` — login manager daemon
+- `quickshell` — Qt6 QML engine
+- `niri` — Wayland compositor (or Hyprland/sway)
+- `dms-shell-niri` (AUR) — DMS QML shell and greeter module
+- Optional: `greetd-dms-greeter-git` (AUR) — standalone greeter package
+
+### Debugging checklist (black screen)
+
+1. Can `qs` render the DMS manually? → `DMS_RUN_GREETER=1 qs -p /usr/share/quickshell/dms`
+2. Is `greetd.service` running? → `sudo systemctl status greetd`
+3. Is the `output` block in dms-niri.kdl correct for the monitor? → `niri msg outputs` on desktop session
+4. Is PAM configured? → `ls /etc/pam.d/greetd`
+5. Does the dms QML path exist? → `ls /usr/share/quickshell/dms/DMSGreeter.qml`
+
+### The one critical environment variable
+
+**`DMS_RUN_GREETER=1`** — without this, DMS renders as a full desktop shell instead of a login screen.
