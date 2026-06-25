@@ -312,7 +312,56 @@ For manual method, see [`Modules/Greetd/README.md`](./quickshell/README.md).
 | `/var/cache/dms-greeter/.local/state/memory.json` | Last user/session memory |
 | `/var/cache/dms-greeter/greeter_wallpaper_override.jpg` | Greeter-specific wallpaper override |
 
-## 9. Quick Reference for AI Agents
+## 9. Session Selection (Post-Authentication)
+
+After successful PAM authentication, DMS greeter reads the selected session from memory or user choice and launches it.
+
+### Available Sessions (`/usr/share/wayland-sessions/`)
+
+Example from a CachyOS system with niri + DMS:
+
+| Desktop File | Exec | Notes |
+|---|------|-------|
+| `niri.desktop` | `niri-session` | Default for DMS setup |
+| `hyprland.desktop` | `hyprland` | Alternative compositor |
+| `plasma.desktop` | `startplasma-wayland` | KDE Plasma 6 |
+| `cosmic.desktop` | `cosmic-session` | COSMIC desktop |
+| `mango.desktop` | `mangowm` | Mango compositor |
+| `hyprland-uwsm.desktop` | `hyprland` | Hyprland via uwsm |
+
+### Session Flow
+
+```
+User logs in via DMS greeter
+  ↓
+Greeter reads session from user selection (or last chosen session)
+  ↓
+Greetd starts the session:
+  Exec = niri-session
+  ↓
+niri reads ~/.config/niri/config.kdl
+  → spawn-at-startup "dms" "run"
+  → spawn-at-startup "dsearch" "serve"
+  → spawn-at-startup "fcitx5"
+  → ... (all desktop services)
+  ↓
+Full DMS desktop environment is now running
+```
+
+### Session Memory
+
+Stored in `/var/cache/dms-greeter/.local/state/memory.json`:
+
+```json
+{
+  "lastSessionId": "/usr/share/wayland-sessions/niri.desktop",
+  "lastSuccessfulUser": "admin"
+}
+```
+
+This allows the greeter to pre-select the last-used session and user on the next login.
+
+## 10. Quick Reference for AI Agents
 
 If you are an AI agent tasked with understanding or recreating the DMS greeter on a new system, read this section first.
 
