@@ -348,6 +348,14 @@ niri reads ~/.config/niri/config.kdl
 Full DMS desktop environment is now running
 ```
 
+### ⚠️ Known Issue: TTY Flash on Login
+
+On slower systems, after authentication the screen briefly shows a Linux TTY before the desktop appears. This happens because the greeter compositor (niri) exits before the user session compositor starts, creating a short gap with no Wayland compositor.
+
+This is **normal behavior** for this setup. On fast hardware the gap is invisible; on slower hardware it's noticeable. It does not affect functionality.
+
+No fix is required in the greeter config. The gap is between the greeter niri exiting and the session niri starting. Using `niri-session` for the desktop session helps but may not eliminate it entirely on slower hardware.
+
 ### Session Memory
 
 Stored in `/var/cache/dms-greeter/.local/state/memory.json`:

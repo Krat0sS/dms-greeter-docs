@@ -172,9 +172,33 @@ sudo ln -sf ~/.local/state/DankMaterialShell/session.json /var/cache/dms-greeter
 sudo ln -sf ~/.cache/DankMaterialShell/dms-colors.json /var/cache/dms-greeter/colors.json
 ```
 
-## Trouble shooting
+## 🚨 Common Issue: Login flashes TTY before entering desktop
 
-### Greeter shows a black screen
+### Symptom
+
+After entering password, the screen briefly shows a Linux TTY (command line) for a split-second or longer before the desktop appears.
+
+### Root Cause
+
+The greeter compositor (niri running the DMS QML) exits before the user session compositor starts, creating a brief gap with no Wayland compositor running. The display falls back to the Linux VT, causing the flash.
+
+```
+DMS 认证成功 → qs 退出 → greeter 的 niri 退出
+                       ↑
+                 此时无 Wayland 合成器 → 闪 TTY ←
+                       ↓
+                  greetd 启动 niri-session → 桌面
+```
+
+On fast hardware (SSD, good GPU), this gap is milliseconds and invisible. On slower hardware, the TTY is visible for a noticeable time.
+
+### Fix
+
+The solution is **not** in the greeter config—it's a session manager issue. On new system, ensure `niri-session` is used (not raw `niri`) for the user's desktop session. The greeter config in `/etc/greetd/dms-niri.kdl` is correct and doesn't need changes.
+
+If the flash persists on slower hardware, consider:
+1. Using `niri-session` (which handles transitions better) for the desktop session
+2. On the new system, run `sudo dms greeter sync` after install to ensure proper configuration
 
 1. Check greetd logs: `journalctl -u greetd`
 2. Verify `DMS_RUN_GREETER=1` is set in dms-niri.kdl
