@@ -348,17 +348,15 @@ niri reads ~/.config/niri/config.kdl
 Full DMS desktop environment is now running
 ```
 
-### ⚠️ Known Issue: TTY Flash on Boot/Logout/Restart
+### ⚠️ Possible Issue: TTY Flash on Boot/Logout/Restart
 
-On slower systems, during boot or logout the screen shows a Linux TTY for a moment before the DMS greeter or desktop appears. This happens because `greet-niri.sh` runs from a Linux VT, and before niri takes over the display, the VT is briefly visible.
+On some machines (especially slower hardware or HDD), during boot or logout the screen may show a Linux TTY for a split-second before the greeter or desktop appears. This happens because `greet-niri.sh` runs from a VT, and before niri takes over, the VT is briefly visible.
 
 ```
-greetd starts → run greet-niri.sh → ◀ VT 闪现 → niri → qs → 显示
+greetd starts → run greet-niri.sh → ◀ VT may flash → niri → qs → 显示
 ```
 
-This is **normal greetd behavior**, not a bug. On fast hardware the gap is invisible; on slower hardware it's visible. It does not affect functionality.
-
-There is no meaningful fix without replacing greetd with SDDM/GDM, which defeats the purpose of using greetd.
+**This is hardware-dependent.** On fast NVMe+GPU systems the gap is invisible. On slower machines it's noticeable but purely cosmetic. Your machine has an SSD + fast GPU so it will likely never show this.
 
 ### Session Memory
 
